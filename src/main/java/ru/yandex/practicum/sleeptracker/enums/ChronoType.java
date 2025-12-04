@@ -1,4 +1,4 @@
-package ru.yandex.practicum.sleeptracker;
+package ru.yandex.practicum.sleeptracker.enums;
 
 public enum ChronoType {
     OWL("Сова"),           // ложится после 23:00, встаёт после 9:00

@@ -1,4 +1,8 @@
-package ru.yandex.practicum.sleeptracker;
+package ru.yandex.practicum.sleeptracker.functions;
+
+import ru.yandex.practicum.sleeptracker.model.SleepingSession;
+import ru.yandex.practicum.sleeptracker.enums.*;
+import ru.yandex.practicum.sleeptracker.result.SleepAnalysisResult;
 
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;

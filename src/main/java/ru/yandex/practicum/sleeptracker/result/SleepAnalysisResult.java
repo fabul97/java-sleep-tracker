@@ -1,4 +1,4 @@
-package ru.yandex.practicum.sleeptracker;
+package ru.yandex.practicum.sleeptracker.result;
 
 public class SleepAnalysisResult {
     private final String description;
