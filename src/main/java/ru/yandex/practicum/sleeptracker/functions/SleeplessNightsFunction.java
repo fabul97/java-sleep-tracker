@@ -5,6 +5,7 @@ import ru.yandex.practicum.sleeptracker.enums.*;
 import ru.yandex.practicum.sleeptracker.result.SleepAnalysisResult;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
@@ -28,34 +29,24 @@ public class SleeplessNightsFunction implements Function<List<SleepingSession>, 
                 .flatMap(session -> getNightDates(session).stream())
                 .collect(Collectors.toSet());
 
-        if (nightsWithSleep.isEmpty()) {
-            LocalDate firstDate = sessions.stream()
-                    .map(s -> s.getSleepStart().toLocalDate())
-                    .min(LocalDate::compareTo)
-                    .orElseThrow();
-
-            LocalDate lastDate = sessions.stream()
-                    .map(s -> s.getSleepEnd().toLocalDate())
-                    .max(LocalDate::compareTo)
-                    .orElseThrow();
-
-            long totalNights = ChronoUnit.DAYS.between(firstDate, lastDate);
-            return new SleepAnalysisResult("Количество бессонных ночей", totalNights);
-        }
-
-        LocalDate firstNightWithSleep = nightsWithSleep.stream()
-                .min(LocalDate::compareTo)
+        LocalDateTime firstSessionStart = sessions.stream()
+                .map(SleepingSession::getSleepStart)
+                .min(LocalDateTime::compareTo)
                 .orElseThrow();
 
-        LocalDate lastNightWithSleep = nightsWithSleep.stream()
-                .max(LocalDate::compareTo)
+        LocalDateTime lastSessionEnd = sessions.stream()
+                .map(SleepingSession::getSleepEnd)
+                .max(LocalDateTime::compareTo)
                 .orElseThrow();
 
-        if (firstNightWithSleep.equals(lastNightWithSleep)) {
+        LocalDate firstNight = getFirstNightInPeriod(firstSessionStart);
+        LocalDate lastNight = getLastNightInPeriod(lastSessionEnd);
+
+        if (firstNight.isAfter(lastNight)) {
             return new SleepAnalysisResult("Количество бессонных ночей", 0L);
         }
 
-        long totalNights = ChronoUnit.DAYS.between(firstNightWithSleep, lastNightWithSleep) + 1;
+        long totalNights = ChronoUnit.DAYS.between(firstNight, lastNight) + 1;
 
         long sleeplessNights = totalNights - nightsWithSleep.size();
 
@@ -63,11 +54,34 @@ public class SleeplessNightsFunction implements Function<List<SleepingSession>, 
                 Math.max(0, sleeplessNights));
     }
 
+    private LocalDate getFirstNightInPeriod(LocalDateTime start) {
+        LocalTime startTime = start.toLocalTime();
+
+        if (startTime.isBefore(NIGHT_END)) {
+            return start.toLocalDate().minusDays(1);
+        }
+
+        return start.toLocalDate();
+    }
+
+    private LocalDate getLastNightInPeriod(LocalDateTime end) {
+        LocalTime endTime = end.toLocalTime();
+
+        if (endTime.isBefore(NIGHT_END) || endTime.equals(NIGHT_START)) {
+            return end.toLocalDate().minusDays(1);
+        }
+
+        if (endTime.isBefore(LocalTime.of(18, 0))) {
+            return end.toLocalDate().minusDays(1);
+        }
+
+        return end.toLocalDate();
+    }
+
     private Set<LocalDate> getNightDates(SleepingSession session) {
         LocalDate startDate = session.getSleepStart().toLocalDate();
         LocalDate endDate = session.getSleepEnd().toLocalDate();
         LocalTime startTime = session.getSleepStart().toLocalTime();
-        LocalTime endTime = session.getSleepEnd().toLocalTime();
 
         if (startDate.equals(endDate)) {
 
@@ -80,7 +94,6 @@ public class SleeplessNightsFunction implements Function<List<SleepingSession>, 
 
         long daysBetween = ChronoUnit.DAYS.between(startDate, endDate);
 
-        // Генерируем все даты БЕЗ while цикла
         return java.util.stream.LongStream.range(0, daysBetween)
                 .mapToObj(startDate::plusDays)
                 .collect(Collectors.toSet());
